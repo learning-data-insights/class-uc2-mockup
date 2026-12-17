@@ -1,0 +1,567 @@
+@import "tailwindcss";
+
+/*
+ * Design system: the CLA Workspace reference design (docs/design/CLA Workspace.html),
+ * which carries the Part B §3 theme — Atkinson Hyperlegible Next, teal primary, ink and
+ * muted greys, amber flag. Where the design file and the reconciliation doc disagree the
+ * reconciliation wins: body copy is 16px (readability), not the design's 15px.
+ */
+@theme {
+  --font-sans: "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  /* Surfaces and ink */
+  --color-canvas: #e9eaef;
+  --color-card: #f2f2f3;
+  --color-ink: #1d1f20;
+  --color-divider: color-mix(in srgb, #1d1f20 14%, transparent);
+  --color-hairline: color-mix(in srgb, #1d1f20 7%, transparent);
+
+  /* Neutral ramp */
+  --color-n100: #f7f7f9;
+  --color-n200: #e7e7ea;
+  --color-n300: #d4d4d7;
+  --color-n400: #adadb1;
+  --color-n500: #8a8a8d;
+  --color-n600: #68686b;
+  --color-n700: #5d5d60;
+  --color-n800: #424244;
+  --color-n900: #2b2b2d;
+
+  /* Teal ramp (a700 = accent #00829a, a900 = primary #005a69). a700 was #008ca4 until the
+     Nov 2026 accessibility audit: white on it measured 3.97:1; #00829a is the nearest teal
+     that clears 4.5:1 (4.51), so white text on primary buttons and pressed toggles passes. */
+  --color-a100: #e6f4f6;
+  --color-a200: #b8dfe6;
+  --color-a300: #8acad5;
+  --color-a400: #5cb5c5;
+  --color-a500: #2ea1b4;
+  --color-a600: #007e93;
+  --color-a700: #00829a;
+  --color-a800: #007386;
+  --color-a900: #005a69;
+
+  /* Status hues */
+  --color-flag: #ffb42f;
+  --color-flag-wash: color-mix(in srgb, #ffb42f 17%, #ffffff);
+  --color-conf: #808adc;
+  --color-conf-wash: color-mix(in srgb, #808adc 16%, #ffffff);
+  /* Periwinkle for TEXT: --color-conf itself is 2.85:1 on the card. 5.3:1 on card and wash. */
+  --color-conf-ink: #535cb0;
+  --color-anom: #e182c5;
+  --color-anom-wash: color-mix(in srgb, #e182c5 16%, #ffffff);
+
+  --radius-frame: 14px;
+  --radius-card: 10px;
+  --radius-ctl: 8px;
+}
+
+@layer base {
+  html {
+    font-size: 16px;
+  }
+  body {
+    margin: 0;
+    background: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  a {
+    color: var(--color-a800);
+  }
+  a:hover {
+    color: var(--color-a900);
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    margin: 0;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    line-height: 1.15;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+    color: inherit;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-a700);
+    outline-offset: 2px;
+  }
+  /* A dialog that takes focus itself (useDialogFocus falls back to the container) is not
+     a control, so it draws no ring; the controls inside it still do. */
+  [role="dialog"][tabindex="-1"]:focus-visible,
+  main[tabindex="-1"]:focus-visible {
+    outline: none;
+  }
+  ::placeholder {
+    color: var(--color-n500);
+  }
+}
+
+@layer components {
+  /* ── Buttons ─────────────────────────────────────────────────────────────── */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 14.5px;
+    line-height: 1.2;
+    padding: 9px 16px;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    color: var(--color-ink);
+    background: transparent;
+    white-space: nowrap;
+    text-decoration: none;
+  }
+  .btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .btn-primary {
+    background: var(--color-a700);
+    color: #fff;
+    border-color: var(--color-a700);
+  }
+  .btn-primary:hover:not(:disabled) {
+    background: var(--color-a800);
+  }
+  .btn-primary:active:not(:disabled) {
+    background: var(--color-a900);
+  }
+  .btn-secondary {
+    border-color: var(--color-divider);
+    background: color-mix(in srgb, #fff 60%, transparent);
+  }
+  .btn-secondary:hover:not(:disabled) {
+    background: #fff;
+    border-color: color-mix(in srgb, var(--color-ink) 35%, transparent);
+  }
+  .btn-ghost {
+    color: var(--color-a800);
+    padding: 6px 8px;
+  }
+  .btn-ghost:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--color-a700) 10%, transparent);
+  }
+  .btn-sm {
+    font-size: 13px;
+    padding: 5px 12px;
+  }
+
+  /* ── Pills and kickers ───────────────────────────────────────────────────── */
+  .pill {
+    display: inline-block;
+    font-weight: 700;
+    font-size: 11.5px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-a900);
+    background: var(--color-a200);
+    border-radius: 999px;
+    padding: 2px 10px;
+    white-space: nowrap;
+    line-height: 1.6;
+  }
+  .pill-flag {
+    color: var(--color-n900);
+    background: var(--color-flag-wash);
+    border: 1px solid color-mix(in srgb, var(--color-flag) 60%, transparent);
+  }
+  .pill-conf {
+    color: var(--color-n900);
+    background: var(--color-conf-wash);
+    border: 1px solid color-mix(in srgb, var(--color-conf) 60%, transparent);
+  }
+  .pill-dash {
+    color: var(--color-n700);
+    background: transparent;
+    border: 1px dashed var(--color-n400);
+  }
+  .pill-ok {
+    color: var(--color-a900);
+    background: var(--color-a200);
+  }
+  .kicker {
+    font-weight: 700;
+    font-size: 11.5px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--color-n600);
+  }
+
+  /* ── Cards and rows ──────────────────────────────────────────────────────── */
+  .card {
+    box-sizing: border-box;
+    min-width: 0;
+    background: var(--color-card);
+    border-radius: var(--radius-frame);
+    border: 1px solid var(--color-hairline);
+  }
+  .card-inner {
+    background: color-mix(in srgb, #fff 60%, transparent);
+    border: 1px solid var(--color-hairline);
+    border-radius: var(--radius-card);
+  }
+  .row {
+    border-top: 1px solid var(--color-hairline);
+  }
+
+  /* ── Tables (the reference design's .table) ──────────────────────────────── */
+  .table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+  }
+  .table th {
+    text-align: left;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-n600);
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--color-divider);
+    white-space: nowrap;
+  }
+  .table td,
+  .table tbody th[scope="row"] {
+    padding: 10px;
+    border-bottom: 1px solid var(--color-hairline);
+    vertical-align: middle;
+  }
+  /* A row header (the field name in the Table view) looks like a cell, not a column head. */
+  .table tbody th[scope="row"] {
+    text-align: left;
+    font-size: inherit;
+    font-weight: inherit;
+    letter-spacing: normal;
+    text-transform: none;
+    color: inherit;
+    white-space: normal;
+  }
+  .table tbody tr:hover {
+    background: color-mix(in srgb, #fff 50%, transparent);
+  }
+
+  /* ── Tabs and segmented controls ─────────────────────────────────────────── */
+  .tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 16px;
+    border-radius: 999px;
+    border: 0;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 14.5px;
+    color: var(--color-n700);
+    background: var(--color-card);
+    text-decoration: none;
+  }
+  .tab:hover {
+    color: var(--color-ink);
+  }
+  .tab.on {
+    background: var(--color-a800);
+    color: #fff;
+  }
+  .tab .cnt {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: var(--color-flag-wash);
+    color: var(--color-n900);
+  }
+  .tab.on .cnt {
+    background: #fff;
+  }
+  /* Options may wrap onto a second line, so the container takes the card radius rather
+     than a pill: a 999px corner cuts into a wrapped option (seen on the Source control). */
+  .seg {
+    display: inline-flex;
+    background: var(--color-card);
+    border-radius: var(--radius-frame);
+    padding: 4px;
+    gap: 2px;
+    border: 1px solid var(--color-hairline);
+    flex-wrap: wrap;
+  }
+  /* Options are buttons (filters) or router links (Deposit / Review); both get the pill. */
+  .seg button,
+  .seg a {
+    display: inline-flex;
+    align-items: center;
+    border: 0;
+    background: transparent;
+    border-radius: 999px;
+    padding: 6px 14px;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--color-n700);
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .seg a:hover {
+    color: var(--color-ink);
+  }
+  .seg .on,
+  .seg a.on:hover {
+    background: var(--color-a800);
+    color: #fff;
+  }
+
+  /* ── Inputs ──────────────────────────────────────────────────────────────── */
+  .cla-input {
+    box-sizing: border-box;
+    min-width: 0;
+    min-height: 38px;
+    padding: 7px 10px;
+    font: inherit;
+    font-size: 15px;
+    color: var(--color-ink);
+    background: var(--color-n100);
+    border: 1px solid var(--color-divider);
+    border-radius: var(--radius-ctl);
+    width: 100%;
+  }
+  .cla-input:hover {
+    border-color: color-mix(in srgb, var(--color-ink) 45%, transparent);
+  }
+  .cla-input:focus-visible {
+    outline: 2px solid var(--color-a700);
+    outline-offset: 1px;
+  }
+  textarea.cla-input {
+    min-height: 96px;
+    resize: vertical;
+  }
+  .chk {
+    width: 18px;
+    height: 18px;
+    flex: none;
+    border-radius: 4px;
+    border: 1.5px solid var(--color-n500);
+    display: grid;
+    place-items: center;
+    background: var(--color-n100);
+    cursor: pointer;
+    color: #fff;
+  }
+  .chk.on {
+    background: var(--color-a700);
+    border-color: var(--color-a700);
+  }
+
+  /* ── Avatar ──────────────────────────────────────────────────────────────── */
+  .avatar {
+    flex: none;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    color: #fff;
+  }
+
+  /* ── District cards on Your districts: a heading with one stretched button ── */
+  .ws-card {
+    position: relative;
+  }
+  .ws-card-open {
+    all: unset;
+    cursor: pointer;
+  }
+  .ws-card-open::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+  .ws-card-open:focus-visible {
+    outline: none;
+  }
+  .ws-card:has(.ws-card-open:focus-visible) {
+    outline: 2px solid var(--color-a700);
+    outline-offset: 2px;
+  }
+
+  /* ── Skip link (WCAG 2.4.1): the first tab stop, shown only while focused ──── */
+  .skip-link {
+    position: absolute;
+    left: 12px;
+    top: -100px;
+    z-index: 100;
+    padding: 8px 14px;
+    border-radius: var(--radius-ctl);
+    background: var(--color-a900);
+    color: #fff;
+    font-weight: 700;
+    font-size: 14.5px;
+    text-decoration: none;
+  }
+  .skip-link:focus {
+    top: 12px;
+    color: #fff;
+  }
+
+  /* ── Rainbow rule along the top of every page ────────────────────────────── */
+  .rainbow {
+    height: 5px;
+    background: linear-gradient(
+      90deg,
+      #00829a,
+      #478dc8,
+      #808adc,
+      #b485dc,
+      #e182c5,
+      #ff879d,
+      #ff9c73,
+      #ffb42f,
+      #ebd81c,
+      #acfa70
+    );
+  }
+
+  /* ── Diff tokens in the change log ───────────────────────────────────────── */
+  /* The previous value is a <del> (with "Previous value:" for screen readers), so the
+     strikethrough is semantic, not only CSS (WCAG 1.3.1; Nov 2026 audit, I-13). */
+  .diff-from {
+    background: color-mix(in srgb, var(--color-conf) 26%, #ffffff);
+    color: var(--color-n900);
+    text-decoration: line-through;
+    padding: 1px 6px;
+    border-radius: 4px;
+  }
+  .diff-to {
+    background: color-mix(in srgb, var(--color-conf) 26%, #ffffff);
+    color: var(--color-n900);
+    font-weight: 600;
+    padding: 1px 6px;
+    border-radius: 4px;
+  }
+}
+
+@keyframes cla-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@layer components {
+  /* ── Walkthrough (the guided review, assessment by assessment) ──────────────── */
+  .wt-grid {
+    display: grid;
+    grid-template-columns: 250px minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+  }
+  /* the trash button on the assessment list: quiet until hovered, then the flag colour */
+  .wt-trash {
+    color: var(--color-n600);
+  }
+  .wt-trash:hover:not(:disabled) {
+    color: var(--color-flag);
+    background: color-mix(in srgb, var(--color-flag) 10%, transparent);
+  }
+  .wt-rail {
+    position: sticky;
+    top: 16px;
+    padding: 10px 0;
+    /* a document that lists dozens of assessments scrolls inside the rail, not the page */
+    max-height: calc(100vh - 32px);
+    overflow-y: auto;
+  }
+  .railbtn {
+    all: unset;
+    box-sizing: border-box;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    width: 100%;
+    padding: 8px 12px 8px 11px;
+    border-left: 3px solid transparent;
+    cursor: pointer;
+    font-size: 14px;
+    line-height: 1.3;
+    color: var(--color-n800);
+  }
+  .railbtn:hover {
+    background: color-mix(in srgb, var(--color-a700) 8%, transparent);
+  }
+  .railbtn:focus-visible {
+    outline: 2px solid var(--color-a700);
+    outline-offset: -2px;
+  }
+  .railbtn.on {
+    border-left-color: var(--color-a700);
+    font-weight: 700;
+    color: var(--color-ink);
+  }
+  .railbtn .note {
+    display: block;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--color-n600);
+    margin-top: 1px;
+  }
+  .dot {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: 1.5px solid var(--color-n400);
+    background: transparent;
+    display: grid;
+    place-items: center;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 800;
+  }
+  .dot.now {
+    border: 2px solid var(--color-a700);
+    background: #fff;
+  }
+  .dot.done {
+    border-color: var(--color-a700);
+    background: var(--color-a700);
+  }
+  @media (max-width: 900px) {
+    .wt-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .wt-rail {
+      position: static;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      padding: 6px;
+      max-height: none;
+    }
+    .railbtn {
+      width: auto;
+      border-left: 0;
+      border-bottom: 3px solid transparent;
+      padding: 6px 10px;
+    }
+    .railbtn.on {
+      border-bottom-color: var(--color-a700);
+    }
+    .railbtn .note {
+      display: none;
+    }
+  }
+}
