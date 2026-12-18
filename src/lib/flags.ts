@@ -237,13 +237,14 @@ export const FOLLOW_UPS: { key: string; question: string }[] = [
 export const ANSWER_LABEL: Record<Answer, string> = { yes: "Yes", no: "No", unsure: "Not sure" };
 
 /** Where the answers point, as a prompt for the person deciding; null when they do not point anywhere yet. */
-export function suggestOutcome(pair: FlaggedPair, answers: Answers): { outcome: Outcome; why: string } | null {
-  if (answers.students === "no") return { outcome: "keep_both", why: "different students take each one" };
-  if (answers.decisions === "no") return { outcome: "keep_both", why: "the results are used for different decisions" };
+/** `reasons` are the keep-both reasons the answers already give (KEEP_REASONS keys). */
+export function suggestOutcome(pair: FlaggedPair, answers: Answers): { outcome: Outcome; why: string; reasons?: string[] } | null {
+  if (answers.students === "no") return { outcome: "keep_both", why: "different students take each one", reasons: ["students"] };
+  if (answers.decisions === "no") return { outcome: "keep_both", why: "the results are used for different decisions", reasons: ["purpose"] };
   if (answers.droppable === "no") return { outcome: "keep_both", why: "each gives information someone relies on" };
   if (FOLLOW_UPS.every((q) => answers[q.key] === "yes")) {
     return bothStateRequired(pair)
-      ? { outcome: "keep_both", why: "both are required by the state, so neither is the district's to retire" }
+      ? { outcome: "keep_both", why: "both are required by the state, so neither is the district's to retire", reasons: ["required"] }
       : { outcome: "consolidate", why: "the same students take both for the same decisions, and one could go" };
   }
   if (FOLLOW_UPS.some((q) => answers[q.key] === "unsure")) return { outcome: "revisit", why: "there is something to find out first" };

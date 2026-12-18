@@ -58,6 +58,17 @@ export default function PairDialog({ pair, decision, position, canEdit, who, onS
   const [answers, setAnswers] = useState<Answers>(decision?.answers ?? {});
   const [note, setNote] = useState(decision?.note ?? "");
   const [error, setError] = useState<string | null>(null);
+  // The answers pick a decision until the person picks one themselves (or one is on record).
+  const [chosenByHand, setChosenByHand] = useState(decision !== undefined);
+  const answer = (key: string, value: Answer) => {
+    const next = { ...answers, [key]: value };
+    setAnswers(next);
+    if (chosenByHand) return;
+    const s = suggestOutcome(pair, next);
+    setOutcome(s?.outcome ?? null);
+    setReasons(s?.reasons ?? []);
+    setError(null);
+  };
 
   const toggle = (list: string[], set: (v: string[]) => void, key: string) => set(list.includes(key) ? list.filter((k) => k !== key) : [...list, key]);
   const submit = (thenNext: boolean) => {
@@ -143,7 +154,7 @@ export default function PairDialog({ pair, decision, position, canEdit, who, onS
               <span style={{ display: "flex", gap: 14 }}>
                 {(Object.keys(ANSWER_LABEL) as Answer[]).map((v) => (
                   <label key={v} style={{ display: "flex", alignItems: "center", gap: 5, cursor: "pointer", whiteSpace: "nowrap" }}>
-                    <input type="radio" name={`${id}-q-${q.key}`} checked={answers[q.key] === v} onChange={() => setAnswers({ ...answers, [q.key]: v })} style={{ accentColor: "var(--color-a700)" }} />
+                    <input type="radio" name={`${id}-q-${q.key}`} checked={answers[q.key] === v} onChange={() => answer(q.key, v)} style={{ accentColor: "var(--color-a700)" }} />
                     {ANSWER_LABEL[v]}
                   </label>
                 ))}
@@ -153,7 +164,8 @@ export default function PairDialog({ pair, decision, position, canEdit, who, onS
         </div>
         {suggestion && (
           <p role="status" style={{ margin: "10px 0 0", fontSize: 13.5, color: "var(--color-n800)" }}>
-            Your answers point to <strong>{OUTCOMES.find((o) => o.key === suggestion.outcome)!.label.toLowerCase()}</strong>: {suggestion.why}. The decision is still yours.
+            Your answers point to <strong>{OUTCOMES.find((o) => o.key === suggestion.outcome)!.label.toLowerCase()}</strong>: {suggestion.why}.{" "}
+            {outcome === suggestion.outcome ? "It is selected below, and you can choose a different one." : "You have chosen a different decision below."}
           </p>
         )}
       </fieldset>
@@ -167,9 +179,12 @@ export default function PairDialog({ pair, decision, position, canEdit, who, onS
               const on = outcome === o.key;
               return (
                 <label key={o.key} style={{ display: "flex", gap: 8, alignItems: "flex-start", padding: "10px 12px", borderRadius: 10, cursor: "pointer", border: `1.5px solid ${on ? "var(--color-a700)" : "var(--color-divider)"}`, background: on ? "var(--color-a100)" : "transparent" }}>
-                  <input type="radio" name={`${id}-outcome`} checked={on} onChange={() => { setOutcome(o.key); setError(null); }} style={{ marginTop: 3, accentColor: "var(--color-a700)" }} />
+                  <input type="radio" name={`${id}-outcome`} checked={on} onChange={() => { setOutcome(o.key); setChosenByHand(true); setError(null); }} style={{ marginTop: 3, accentColor: "var(--color-a700)" }} />
                   <span>
-                    <span style={{ display: "block", fontWeight: 700, fontSize: 14.5 }}>{o.label}</span>
+                    <span style={{ display: "block", fontWeight: 700, fontSize: 14.5 }}>
+                      {o.label}
+                      {suggestion?.outcome === o.key && <span className="pill pill-ok" style={{ marginLeft: 8 }}>Suggested</span>}
+                    </span>
                     <span style={{ display: "block", fontSize: 13, color: "var(--color-n700)", marginTop: 2 }}>{o.hint}</span>
                   </span>
                 </label>

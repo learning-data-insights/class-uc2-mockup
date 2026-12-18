@@ -133,3 +133,12 @@ describe("weighing a flag", () => {
     expect(suggestOutcome(district, { students: "yes", decisions: "unsure" })?.outcome).toBe("revisit");
   });
 });
+
+describe("suggested reasons", () => {
+  it("carries the keep-both reason the answers already give", () => {
+    const x = { ...base, id: "x" };
+    const pair = comparePair(x, other({}))!;
+    expect(suggestOutcome(pair, { students: "no" })?.reasons).toEqual(["students"]);
+    expect(suggestOutcome(pair, { students: "yes", decisions: "no" })?.reasons).toEqual(["purpose"]);
+  });
+});
