@@ -63,11 +63,11 @@ const byName = (name: string, subject: string) => INVENTORY.find((a) => a.name =
 const SEEDED: [string, Decision][] = [
   [
     pairId(byName("Annual Language Proficiency Test", "english_language_proficiency"), byName("Alternate Language Proficiency Test", "english_language_proficiency")),
-    { outcome: "keep_both", reasons: ["required", "students"], keepId: null, wrongFields: [], note: "The alternate form is only for English learners with significant cognitive disabilities. No student takes both.", by: "Priya Raman", at: "2026-12-09" },
+    { outcome: "keep_both", reasons: ["required", "students"], keepId: null, wrongFields: [], answers: { students: "no", decisions: "yes", droppable: "no" }, note: "The alternate form is only for English learners with significant cognitive disabilities. No student takes both.", by: "Priya Raman", at: "2026-12-09" },
   ],
   [
     pairId(byName("Meridian Growth", "ela_literacy"), byName("Classroom Reading Inventory", "ela_literacy")),
-    { outcome: "revisit", reasons: [], keepId: null, wrongFields: [], note: "Only two schools still use the inventory. Ask the K–2 principals at the January meeting.", by: "Priya Raman", at: "2026-12-11" },
+    { outcome: "revisit", reasons: [], keepId: null, wrongFields: [], answers: { students: "yes", decisions: "unsure" }, note: "Only two schools still use the inventory. Ask the K–2 principals at the January meeting.", by: "Priya Raman", at: "2026-12-11" },
   ],
 ];
 
@@ -75,7 +75,7 @@ export const DISTRICT = { id: "cedar-valley", name: "Cedar Valley School Distric
 /** The person the mockup is signed in as. */
 export const SIGNED_IN = { name: "Jordan Ellis", role: "Editor" };
 
-const STORAGE_KEY = "cla-duplication-mockup:decisions:v1";
+const STORAGE_KEY = "class-uc2-mockup:decisions:v2";
 const load = (): Map<string, Decision> => {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);

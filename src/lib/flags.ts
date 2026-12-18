@@ -109,6 +109,20 @@ export function summarize(inventory: DupAssessment[], pairs: FlaggedPair[]): Fla
   };
 }
 
+/** Both are state requirements: the district cannot retire either, so there is little to decide. */
+export const bothStateRequired = (pair: FlaggedPair) => pair.a.requiredBy === "state" && pair.b.requiredBy === "state";
+
+/** How much of the two grade spans is shared: 1 of 9 is a much lighter overlap than 6 of 6. */
+export function gradeOverlap(pair: FlaggedPair): { shared: number; total: number } {
+  return { shared: pair.sharedGrades.length, total: new Set([...pair.a.grades, ...pair.b.grades]).size };
+}
+
+/** "1 of 9 grades". */
+export function gradeOverlapLabel(pair: FlaggedPair): string {
+  const { shared, total } = gradeOverlap(pair);
+  return `${shared} of ${total} ${total === 1 ? "grade" : "grades"}`;
+}
+
 /** The other assessment in a pair. */
 export const partner = (pair: FlaggedPair, id: string) => (pair.a.id === id ? pair.b : pair.a);
 
@@ -202,11 +216,39 @@ export type Decision = {
   keepId: string | null;
   /** fix_inventory: the criteria whose recorded value is wrong (CRITERIA keys). */
   wrongFields: string[];
+  /** Answers to the follow-up questions (FOLLOW_UPS keys). Unanswered ones are absent. */
+  answers?: Answers;
   note: string;
   by: string;
   /** ISO date. */
   at: string;
 };
+
+export type Answer = "yes" | "no" | "unsure";
+export type Answers = Record<string, Answer>;
+
+/** The follow-up questions asked of every flagged pair. The wording is fixed, not generated. */
+export const FOLLOW_UPS: { key: string; question: string }[] = [
+  { key: "students", question: "In practice, do the same students take both?" },
+  { key: "decisions", question: "Are the results of both used for the same decisions?" },
+  { key: "droppable", question: "Could one be dropped without losing information someone relies on?" },
+];
+
+export const ANSWER_LABEL: Record<Answer, string> = { yes: "Yes", no: "No", unsure: "Not sure" };
+
+/** Where the answers point, as a prompt for the person deciding; null when they do not point anywhere yet. */
+export function suggestOutcome(pair: FlaggedPair, answers: Answers): { outcome: Outcome; why: string } | null {
+  if (answers.students === "no") return { outcome: "keep_both", why: "different students take each one" };
+  if (answers.decisions === "no") return { outcome: "keep_both", why: "the results are used for different decisions" };
+  if (answers.droppable === "no") return { outcome: "keep_both", why: "each gives information someone relies on" };
+  if (FOLLOW_UPS.every((q) => answers[q.key] === "yes")) {
+    return bothStateRequired(pair)
+      ? { outcome: "keep_both", why: "both are required by the state, so neither is the district's to retire" }
+      : { outcome: "consolidate", why: "the same students take both for the same decisions, and one could go" };
+  }
+  if (FOLLOW_UPS.some((q) => answers[q.key] === "unsure")) return { outcome: "revisit", why: "there is something to find out first" };
+  return null;
+}
 
 export const OUTCOMES: { key: Outcome; label: string; hint: string }[] = [
   { key: "keep_both", label: "Keep both", hint: "They do different jobs. The flag is closed with your reason." },

@@ -1,5 +1,5 @@
 /**
- * Duplication flags: pairs of assessments that look like they do the same job, and the
+ * Coherence flags › Duplication: pairs of assessments that look like they do the same job, and the
  * district's decision on each. A mockup for UC2 on an invented district
  * (sampleData.ts).
  *
@@ -13,6 +13,9 @@ import PairDialog from "./PairDialog";
 import {
   KIND_LABEL,
   REQUIRED_BY_LABEL,
+  bothStateRequired,
+  gradeOverlap,
+  gradeOverlapLabel,
   STUDENT_LABEL,
   SUBJECT_SHORT,
   TYPE_LABEL,
@@ -52,6 +55,7 @@ export default function Duplication() {
   const [kind, setKind] = useState<KindFilter>("all");
   const [subject, setSubject] = useState("all");
   const [status, setStatus] = useState<StatusFilter>("all");
+  const [hideState, setHideState] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
 
   const subjects = useMemo(() => [...new Set(pairs.map((p) => p.a.subject))], [pairs]);
@@ -59,8 +63,10 @@ export default function Duplication() {
     (p) =>
       (kind === "all" || p.kind === kind) &&
       (subject === "all" || p.a.subject === subject) &&
+      !(hideState && bothStateRequired(p)) &&
       (status === "all" || (status === "open") === isOpen(decisions.get(p.id))),
   );
+  const stateOnly = pairs.filter(bothStateRequired).length;
   const closed = pairs.filter((p) => !isOpen(decisions.get(p.id))).length;
 
   // The dialog steps through the list as filtered; a pair opened from the assessment
@@ -81,7 +87,7 @@ export default function Duplication() {
     <div>
       <div style={{ display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap", marginBottom: 20 }}>
         <p style={{ margin: 0, color: "var(--color-n700)", maxWidth: "70ch", flex: "1 1 360px" }}>
-          Pairs of assessments in {DISTRICT.name} that look like they do the same job. A flag is a question, not a finding: open a pair, compare the two, and record what the district decides.
+          Pairs of assessments in {DISTRICT.name} that look like they do the same job. A flag is a question, not a finding: open a pair, compare the two, answer the follow-up questions, and record what the district decides.
         </p>
         <button type="button" className="btn btn-ghost btn-sm" onClick={() => { resetDecisions(districtId); setOpenId(null); }} title="Clear the decisions made in this browser and put the two sample ones back">Reset sample decisions</button>
         <div className="seg" role="group" aria-label="View">
@@ -114,6 +120,9 @@ export default function Duplication() {
           <p style={{ margin: 0 }}>
             One assessment can be in several pairs, so there are more pairs than flagged assessments. The rule reads only what the inventory records, so a pair can be flagged because a value is wrong; the decision has an option for that.
           </p>
+          <p style={{ margin: "8px 0 0" }}>
+            These rules are a first version and are being revised. Two things are shown so a flag can be weighed: how many of the two assessments' grades are shared, and whether both are required by the state (the district cannot retire either).
+          </p>
         </div>
       </details>
 
@@ -140,6 +149,12 @@ export default function Duplication() {
                 <option value="decided">Decided</option>
               </select>
             </label>
+            {stateOnly > 0 && (
+              <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13.5, fontWeight: 600, cursor: "pointer" }}>
+                <input type="checkbox" checked={hideState} onChange={(e) => setHideState(e.target.checked)} style={{ width: 16, height: 16, accentColor: "var(--color-a700)" }} />
+                Hide pairs where both are state-required ({stateOnly})
+              </label>
+            )}
             <span style={{ marginLeft: "auto", fontSize: 13.5, color: "var(--color-n700)" }} role="status">{shown.length} {shown.length === 1 ? "pair" : "pairs"} shown</span>
           </div>
           <div className="card" style={{ padding: "6px 8px", overflowX: "auto" }}>
@@ -169,8 +184,14 @@ export default function Duplication() {
                         </div>
                         <div style={{ marginTop: 5 }}><SubjectChip code={p.a.subject} label={SUBJECT_SHORT[p.a.subject]} /></div>
                       </th>
-                      <td><KindPill kind={p.kind} /></td>
-                      <td>{gradeRange(p.sharedGrades)}</td>
+                      <td>
+                        <KindPill kind={p.kind} />
+                        {bothStateRequired(p) && <div style={{ marginTop: 5 }}><span className="pill pill-dash" title="The district cannot retire a state requirement">Both state-required</span></div>}
+                      </td>
+                      <td>
+                        {gradeRange(p.sharedGrades)}
+                        <div style={{ fontSize: 12.5, color: "var(--color-n700)", whiteSpace: "nowrap" }}>{gradeOverlapLabel(p)}{gradeOverlap(p).shared === 1 && " · light overlap"}</div>
+                      </td>
                       <td>{labels(p.sharedStudents, STUDENT_LABEL).join(", ")}</td>
                       <td style={{ maxWidth: 200 }}>{labels(p.sharedUses, USE_LABEL).join(", ")}</td>
                       <td>{p.kind === "likely_duplicate" ? labels(p.sharedTypes, TYPE_LABEL).join(", ") : `${labels(p.a.types, TYPE_LABEL).join(", ")} vs. ${labels(p.b.types, TYPE_LABEL).join(", ").toLowerCase()}`}</td>

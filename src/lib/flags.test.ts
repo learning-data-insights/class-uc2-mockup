@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { INVENTORY } from "../sampleData";
-import { comparePair, decisionLabel, flagPairs, gradeRange, isOpen, missingFromDecision, summarize, type Decision, type DupAssessment } from "./flags";
+import { bothStateRequired, comparePair, decisionLabel, gradeOverlap, gradeOverlapLabel, suggestOutcome, flagPairs, gradeRange, isOpen, missingFromDecision, summarize, type Decision, type DupAssessment } from "./flags";
 
 const base: DupAssessment = {
   id: "a",
@@ -104,5 +104,32 @@ describe("decisions", () => {
   it("names the assessment that stays", () => {
     expect(decisionLabel(pair, { ...blank, outcome: "consolidate", keepId: "b", by: "x", at: "2026-12-01" })).toBe("Consolidate: keep B");
     expect(decisionLabel(pair, undefined)).toBe("Needs a decision");
+  });
+});
+
+describe("weighing a flag", () => {
+  const base = { subject: "math", students: ["all_students"], uses: ["progress_monitoring"], types: ["interim"], windows: "", minutesPerYear: null, vendor: null, annualCostUsd: null };
+  const mk = (id: string, grades: string[], requiredBy: "state" | "district") => ({ ...base, id, name: id, grades, requiredBy });
+
+  it("reports how many of the two grade spans are shared", () => {
+    const pair = comparePair(mk("a", ["g3", "g4", "g5"], "district"), mk("b", ["g5", "g6"], "district"))!;
+    expect(gradeOverlap(pair)).toEqual({ shared: 1, total: 4 });
+    expect(gradeOverlapLabel(pair)).toBe("1 of 4 grades");
+  });
+
+  it("marks a pair only when both are state requirements", () => {
+    expect(bothStateRequired(comparePair(mk("a", ["g3"], "state"), mk("b", ["g3"], "state"))!)).toBe(true);
+    expect(bothStateRequired(comparePair(mk("a", ["g3"], "state"), mk("b", ["g3"], "district"))!)).toBe(false);
+  });
+
+  it("turns follow-up answers into a prompt, never consolidating two state requirements", () => {
+    const district = comparePair(mk("a", ["g3"], "district"), mk("b", ["g3"], "district"))!;
+    const state = comparePair(mk("a", ["g3"], "state"), mk("b", ["g3"], "state"))!;
+    const allYes = { students: "yes", decisions: "yes", droppable: "yes" } as const;
+    expect(suggestOutcome(district, {})).toBeNull();
+    expect(suggestOutcome(district, { students: "no" })?.outcome).toBe("keep_both");
+    expect(suggestOutcome(district, allYes)?.outcome).toBe("consolidate");
+    expect(suggestOutcome(state, allYes)?.outcome).toBe("keep_both");
+    expect(suggestOutcome(district, { students: "yes", decisions: "unsure" })?.outcome).toBe("revisit");
   });
 });

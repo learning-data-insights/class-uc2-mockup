@@ -2,12 +2,14 @@
  * The decision dialog for one flagged pair: the two
  * assessments side by side on the five criteria the rule reads, the context a person
  * needs that the rule does not read (who requires each, when, how long, what it costs),
- * and the decision: keep both, consolidate, the inventory is wrong, or decide later.
+ * a fixed set of follow-up questions, and the decision: keep both, consolidate, the inventory is wrong, or decide later.
  */
 import { useId, useState } from "react";
 import Modal, { ErrorLine } from "./Modal";
 import {
+  ANSWER_LABEL,
   CRITERIA,
+  FOLLOW_UPS,
   KEEP_REASONS,
   KIND_LABEL,
   OUTCOMES,
@@ -16,10 +18,15 @@ import {
   SUBJECT_SHORT,
   TYPE_LABEL,
   USE_LABEL,
+  bothStateRequired,
   displayName,
+  gradeOverlapLabel,
+  suggestOutcome,
   gradeRange,
   labels,
   missingFromDecision,
+  type Answer,
+  type Answers,
   type Decision,
   type DupAssessment,
   type FlaggedPair,
@@ -48,13 +55,14 @@ export default function PairDialog({ pair, decision, position, canEdit, who, onS
   const [reasons, setReasons] = useState<string[]>(decision?.reasons ?? []);
   const [keepId, setKeepId] = useState<string | null>(decision?.keepId ?? null);
   const [wrongFields, setWrongFields] = useState<string[]>(decision?.wrongFields ?? []);
+  const [answers, setAnswers] = useState<Answers>(decision?.answers ?? {});
   const [note, setNote] = useState(decision?.note ?? "");
   const [error, setError] = useState<string | null>(null);
 
   const toggle = (list: string[], set: (v: string[]) => void, key: string) => set(list.includes(key) ? list.filter((k) => k !== key) : [...list, key]);
   const submit = (thenNext: boolean) => {
     if (!outcome) return setError("Choose a decision first.");
-    const draft = { outcome, reasons, keepId, wrongFields, note };
+    const draft = { outcome, reasons, keepId, wrongFields, answers, note };
     const missing = missingFromDecision(draft);
     if (missing) return setError(missing);
     onSave({ ...draft, note: note.trim(), by: who, at: new Date().toISOString().slice(0, 10) }, thenNext);
@@ -62,6 +70,8 @@ export default function PairDialog({ pair, decision, position, canEdit, who, onS
 
   const retire = keepId ? (keepId === a.id ? b : a) : null;
   const isLikely = pair.kind === "likely_duplicate";
+  const stateOnly = bothStateRequired(pair);
+  const suggestion = suggestOutcome(pair, answers);
 
   return (
     <Modal
@@ -87,7 +97,7 @@ export default function PairDialog({ pair, decision, position, canEdit, who, onS
             </tr>
           </thead>
           <tbody>
-            <Row label="Grades" left={gradeRange(a.grades)} right={gradeRange(b.grades)} shared={gradeRange(pair.sharedGrades)} match />
+            <Row label="Grades" left={gradeRange(a.grades)} right={gradeRange(b.grades)} shared={`${gradeRange(pair.sharedGrades)} (${gradeOverlapLabel(pair)})`} match />
             <Row label="Students" left={labels(a.students, STUDENT_LABEL).join(", ")} right={labels(b.students, STUDENT_LABEL).join(", ")} shared={labels(pair.sharedStudents, STUDENT_LABEL).join(", ")} match />
             <Row
               label="Used for"
@@ -116,6 +126,37 @@ export default function PairDialog({ pair, decision, position, canEdit, who, onS
           </tbody>
         </table>
       </div>
+
+      {stateOnly && (
+        <p role="note" style={{ margin: 0, flex: "none", fontSize: 14, background: "var(--color-n200)", borderRadius: 8, padding: "9px 12px" }}>
+          <strong>Both are required by the state.</strong> The district cannot retire either one, so this pair is here for the record. “Keep both” closes it.
+        </p>
+      )}
+
+      {/* The follow-up questions: the same fixed set for every pair. */}
+      <fieldset className="card-inner" disabled={!canEdit} style={{ padding: "12px 16px", margin: 0, minWidth: 0, flex: "none" }}>
+        <legend className="kicker" style={{ padding: "0 6px" }}>Follow-up questions</legend>
+        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          {FOLLOW_UPS.map((q) => (
+            <div key={q.key} role="radiogroup" aria-label={q.question} style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", fontSize: 14.5 }}>
+              <span style={{ flex: "1 1 320px" }}>{q.question}</span>
+              <span style={{ display: "flex", gap: 14 }}>
+                {(Object.keys(ANSWER_LABEL) as Answer[]).map((v) => (
+                  <label key={v} style={{ display: "flex", alignItems: "center", gap: 5, cursor: "pointer", whiteSpace: "nowrap" }}>
+                    <input type="radio" name={`${id}-q-${q.key}`} checked={answers[q.key] === v} onChange={() => setAnswers({ ...answers, [q.key]: v })} style={{ accentColor: "var(--color-a700)" }} />
+                    {ANSWER_LABEL[v]}
+                  </label>
+                ))}
+              </span>
+            </div>
+          ))}
+        </div>
+        {suggestion && (
+          <p role="status" style={{ margin: "10px 0 0", fontSize: 13.5, color: "var(--color-n800)" }}>
+            Your answers point to <strong>{OUTCOMES.find((o) => o.key === suggestion.outcome)!.label.toLowerCase()}</strong>: {suggestion.why}. The decision is still yours.
+          </p>
+        )}
+      </fieldset>
 
       {/* The decision. */}
       {canEdit ? (

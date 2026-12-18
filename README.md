@@ -1,6 +1,7 @@
 # CLASS Duplication Flags: design mockup
 
-A clickable mockup of the **Duplication flags** tab proposed for CLASS (UC2). It shows
+A clickable mockup of the **Duplication** view under the **Coherence flags** tab proposed
+for CLASS (UC2). It shows
 flagged pairs of assessments in a district's inventory and a dialog for deciding what to
 do about each pair. It exists to collect feedback before anything is built in the CLASS
 application.
@@ -12,9 +13,12 @@ the page is meant to be opened by people outside LDI.
 ## What is in it
 
 - A worklist of flagged pairs, with filters, and a second view with one row per assessment.
-- A decision dialog per pair: the two assessments side by side, then one of four
-  decisions (keep both, consolidate, the inventory is wrong, decide later).
-- The header and the other tabs are there for context and do nothing.
+- A dialog per pair: the two assessments side by side, three fixed follow-up questions,
+  then one of four decisions (keep both, consolidate, the inventory is wrong, decide later).
+- Markers to help weigh a flag: how many grades the pair shares, and whether both are
+  required by the state.
+- The header, the other tabs and the Alignment and Interventions sub-tabs are there for
+  context and do nothing.
 
 Decisions are saved in the browser only. "Reset sample decisions" clears them.
 

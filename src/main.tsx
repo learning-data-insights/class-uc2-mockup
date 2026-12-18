@@ -1,6 +1,7 @@
 /**
- * The mockup's frame: the CLASS header and section tabs around the one screen being
- * designed. The other tabs are shown for context and do nothing here.
+ * The mockup's frame: the CLASS header, the section tabs, and the sub-tabs of Coherence
+ * flags (Duplication, Alignment, Interventions) around the one screen being designed.
+ * Everything but Duplication is shown for context and does nothing here.
  */
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
@@ -22,7 +23,7 @@ function App() {
     <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
       <div className="rainbow" aria-hidden="true" />
       <div role="note" style={{ background: "var(--color-n900)", color: "#fff", fontSize: 13.5, padding: "7px 24px", textAlign: "center" }}>
-        <strong>Design mockup with sample data.</strong> The district, its assessments and the people named here are invented. Only the Duplication flags tab works.
+        <strong>Design mockup with sample data.</strong> The district, its assessments and the people named here are invented. Only Coherence flags › Duplication works.
       </div>
       <div style={{ maxWidth: 1180, width: "100%", margin: "0 auto", padding: "18px 24px 0", boxSizing: "border-box" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
@@ -50,7 +51,7 @@ function App() {
           ))}
           <span className="tab on" aria-current="page">
             <span aria-hidden="true" style={{ width: 9, height: 9, borderRadius: "50%", background: "#fff", flex: "none" }} />
-            Duplication flags
+            Coherence flags
             {openFlags > 0 && (
               <span className="cnt" title={`${openFlags} flagged ${openFlags === 1 ? "pair needs" : "pairs need"} a decision`}>
                 {openFlags}<span className="sr-only"> open</span>
@@ -60,6 +61,16 @@ function App() {
         </nav>
       </div>
       <main id="main" style={{ maxWidth: 1180, width: "100%", margin: "0 auto", padding: "24px 24px 80px", flex: 1, boxSizing: "border-box" }}>
+        <div role="tablist" aria-label="Coherence flags" style={{ display: "flex", gap: 4, borderBottom: "1px solid var(--color-divider)", marginBottom: 20, overflowX: "auto" }}>
+          <span role="tab" aria-selected="true" style={{ padding: "8px 14px", fontWeight: 700, fontSize: 15, borderBottom: "3px solid var(--color-a700)", marginBottom: -1, whiteSpace: "nowrap" }}>
+            Duplication{openFlags > 0 && <span style={{ fontWeight: 600, color: "var(--color-n700)" }}> · {openFlags} open</span>}
+          </span>
+          {["Alignment", "Interventions"].map((label) => (
+            <span key={label} role="tab" aria-selected="false" aria-disabled="true" title="Planned. Not part of this mockup." style={{ padding: "8px 14px", fontSize: 15, color: "var(--color-n600)", borderBottom: "3px solid transparent", whiteSpace: "nowrap" }}>
+              {label} <span className="pill pill-dash" style={{ marginLeft: 4 }}>Planned</span>
+            </span>
+          ))}
+        </div>
         <Duplication />
       </main>
     </div>
